@@ -1,0 +1,6 @@
+{
+  "name": "SaffatMail",
+  "description": "Multi-tenant transactional email delivery platform with authenticated SMTP submission, REST API, sender-domain verification, durable queue processing, and operations console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: saffatmail
+      POSTGRES_PASSWORD: change-me-in-production
+      POSTGRES_DB: saffatmail
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saffatmail"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://saffatmail:change-me-in-production@postgres:5432/saffatmail
+      REDIS_URL: redis://redis:6379
+      EMBED_WORKER: "false"
+      EMBED_SMTP: "false"
+      SESSION_SECRET: "${SESSION_SECRET}"
+      DATA_ENCRYPTION_KEY: "${DATA_ENCRYPTION_KEY}"
+      APP_ORIGIN: "${APP_ORIGIN:-http://localhost:3000}"
+      API_ORIGIN: "${API_ORIGIN:-http://localhost:3000}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://saffatmail:change-me-in-production@postgres:5432/saffatmail
+      REDIS_URL: redis://redis:6379
+      SESSION_SECRET: "${SESSION_SECRET}"
+      DATA_ENCRYPTION_KEY: "${DATA_ENCRYPTION_KEY}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  smtp:
+    build:
+      context: .
+      dockerfile: Dockerfile.smtp
+    ports:
+      - "2587:2587"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://saffatmail:change-me-in-production@postgres:5432/saffatmail
+      REDIS_URL: redis://redis:6379
+      SMTP_HOST: 0.0.0.0
+      SMTP_PORT: 2587
+      SMTP_TLS_MODE: starttls
+      SMTP_ALLOW_INSECURE_LOCAL: "${SMTP_ALLOW_INSECURE_LOCAL:-false}"
+      SESSION_SECRET: "${SESSION_SECRET}"
+      DATA_ENCRYPTION_KEY: "${DATA_ENCRYPTION_KEY}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1020">
+<title>SaffatMail — Master Product Requirements Document</title>
+<style>
+:root{--bg:#080d1b;--panel:#10182b;--panel2:#141f36;--line:rgba(173,190,230,.14);--text:#eef2ff;--muted:#9aa8c7;--violet:#8b70ff;--cyan:#47d7ce;--green:#57d69b;--amber:#ffc66d;--red:#ff7185;--radius:20px;--shadow:0 24px 80px rgba(0,0,0,.28)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:radial-gradient(ellipse at 15% 0%,rgba(99,76,210,.18),transparent 35%),radial-gradient(ellipse at 90% 12%,rgba(32,173,181,.10),transparent 28%),var(--bg);color:var(--text);font:15px/1.7 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:#b9adff;text-decoration:none}a:hover{color:#fff}button{font:inherit;cursor:pointer}.layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}.sidebar{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 17px;border-right:1px solid var(--line);background:rgba(8,13,27,.88);backdrop-filter:blur(18px);z-index:5}.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 23px}.brandmark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(140deg,#8b70ff,#3b82f6);box-shadow:0 8px 28px #7657ff55;font-size:22px}.brand strong{display:block;font-size:17px;letter-spacing:.2px}.brand small{color:var(--muted);font-size:10px;letter-spacing:1.8px}.navlabel{padding:17px 10px 7px;color:#7381a4;font-size:10px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase}.nav a{display:flex;align-items:center;gap:11px;padding:9px 11px;margin:2px 0;border-radius:11px;color:#aebbd8;font-size:13px;transition:.2s}.nav a:hover,.nav a.active{background:linear-gradient(90deg,#7657ff25,#7657ff08);color:#fff}.nav a.active{box-shadow:inset 2px 0 var(--violet)}.nav .n{width:19px;text-align:center;color:#8e9abb}.sidefoot{margin:25px 5px 0;padding:14px;border:1px solid var(--line);border-radius:15px;background:#111a2e}.sidefoot b{font-size:12px}.sidefoot p{margin:5px 0 0;color:var(--muted);font-size:11px}.main{min-width:0}.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,4vw,58px);border-bottom:1px solid var(--line);background:#080d1bcc;backdrop-filter:blur(16px);position:sticky;top:0;z-index:4}.crumb{font-size:12px;color:var(--muted)}.top-actions{display:flex;gap:9px;align-items:center}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:11px;color:#c9d3ed}.btn{border:1px solid var(--line);background:#17213a;color:#eaf0ff;border-radius:10px;padding:8px 12px;font-size:12px}.btn:hover{border-color:#8b70ff;color:#fff}.btn.primary{background:linear-gradient(120deg,#795cff,#5369e9);border:0}.content{max-width:1180px;margin:auto;padding:42px clamp(18px,4vw,58px) 90px}.hero{position:relative;overflow:hidden;border:1px solid #9380ff35;border-radius:28px;padding:clamp(26px,5vw,58px);background:linear-gradient(115deg,rgba(31,34,74,.95),rgba(13,34,55,.93)),url('https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1800&q=85') center/cover;box-shadow:var(--shadow)}.hero:after{content:"";position:absolute;width:390px;height:390px;right:-100px;top:-150px;border-radius:50%;background:radial-gradient(circle,#8d70ff55,transparent 68%);pointer-events:none}.eyebrow{display:inline-flex;gap:8px;align-items:center;border:1px solid #9d8aff55;background:#8b70ff18;color:#d8d0ff;border-radius:999px;padding:6px 11px;font-size:10px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}.hero h1{font-size:clamp(42px,7vw,76px);line-height:1.02;letter-spacing:-3px;margin:20px 0 13px;max-width:760px}.gradient{background:linear-gradient(90deg,#c3b5ff,#63e4dc);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{max-width:680px;color:#c0cbe5;font-size:16px}.hero-meta{display:flex;flex-wrap:wrap;gap:9px;margin-top:25px}.hero-meta span{font-size:11px;color:#d4def6;border:1px solid #ffffff24;background:#ffffff0b;padding:7px 10px;border-radius:9px}.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:25px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 35px}.stat{padding:17px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#121d34,#0e1628)}.stat b{display:block;font-size:21px}.stat small{color:var(--muted);font-size:11px}.section{margin-top:52px}.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:19px}.kicker{font-size:10px;font-weight:800;letter-spacing:1.7px;color:#a89aff;text-transform:uppercase}.section h2{font-size:clamp(25px,3.3vw,36px);letter-spacing:-1px;line-height:1.2;margin:5px 0}.section-intro{color:var(--muted);max-width:760px;margin:7px 0 0}.card{border:1px solid var(--line);background:linear-gradient(145deg,rgba(20,31,54,.88),rgba(13,21,38,.92));border-radius:var(--radius);padding:21px;box-shadow:0 12px 35px #00000012}.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.card h3{margin:0 0 8px;font-size:16px}.card p{margin:7px 0;color:var(--muted);font-size:13px}.iconbox{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#8b70ff20;color:#c4b7ff;font-size:18px;margin-bottom:13px}.tag{display:inline-block;padding:4px 8px;border-radius:7px;font-size:10px;font-weight:800;background:#8b70ff20;color:#c4b7ff}.tag.green{background:#57d69b18;color:#77e4ad}.tag.amber{background:#ffc66d18;color:#ffd18a}.tag.red{background:#ff718518;color:#ff9aa9}.muted{color:var(--muted)}.callout{padding:16px 18px;border-left:3px solid var(--violet);border-radius:0 13px 13px 0;background:#8b70ff12;color:#d9def0;font-size:13px;margin:17px 0}.callout.warn{border-color:var(--amber);background:#ffc66d0c}.callout.good{border-color:var(--green);background:#57d69b0c}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px;margin:15px 0}table{width:100%;border-collapse:collapse;min-width:570px;background:#10182a}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);font-size:12px}th{color:#b9c4df;background:#17223a;font-size:10px;letter-spacing:.8px;text-transform:uppercase}td{color:#dce4f7}tr:last-child td{border-bottom:0}code,pre{font-family:"JetBrains Mono",ui-monospace,monospace}code{font-size:11px;color:#b9e9e3;background:#0a1222;padding:2px 5px;border-radius:5px}pre{white-space:pre;overflow:auto;background:#080f1e;border:1px solid var(--line);padding:17px;border-radius:13px;color:#c7d7f6;font-size:11px;line-height:1.65}ul,ol{padding-left:21px;color:#c6d1e8;font-size:13px}li{padding:3px 0}.flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.flowbox{padding:13px 15px;min-width:130px;text-align:center;border:1px solid #8b70ff50;border-radius:12px;background:#8b70ff13;font-size:12px;font-weight:700}.arrow{color:#8e9abb;font-size:20px}.imagebanner{height:210px;border-radius:17px;border:1px solid var(--line);background:linear-gradient(90deg,#10182b88,#10182b30),url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=80') center/cover;margin:15px 0}.feature{display:flex;gap:12px}.feature .iconbox{flex-shrink:0}.feature h3{margin:0;font-size:14px}.feature p{margin:3px 0}.checklist{list-style:none;padding:0}.checklist li{display:flex;gap:9px;align-items:flex-start}.checklist input{accent-color:#8b70ff;margin-top:5px}.checklist label{cursor:pointer}.progress{height:6px;border-radius:9px;background:#202b43;overflow:hidden}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#8b70ff,#47d7ce);transition:width .2s}.searchbox{width:min(240px,40vw);padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:#10182b;color:#fff;font-size:12px;outline:none}.searchbox:focus{border-color:var(--violet)}.footer{border-top:1px solid var(--line);padding:25px 0;margin-top:65px;color:#7f8dab;font-size:11px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.mobilemenu{display:none}.hidden{display:none!important}.small{font-size:11px}.toc-note{font-size:11px;color:#7483a5;padding:8px 10px}
+@media(max-width:980px){.layout{grid-template-columns:230px minmax(0,1fr)}.g4{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){.layout{display:block}.sidebar{position:fixed;left:-290px;width:270px;transition:left .25s;box-shadow:var(--shadow)}.sidebar.open{left:0}.mobilemenu{display:inline-flex}.topbar{padding:0 15px}.content{padding:24px 15px 60px}.hero{border-radius:20px}.hero h1{letter-spacing:-1.8px}.g2,.g3{grid-template-columns:1fr}.section{margin-top:39px}.section-head{align-items:flex-start;flex-direction:column}.searchbox{width:100%}.stats{gap:8px}.stat{padding:13px}.stat b{font-size:18px}.top-actions .pill{display:none}}
+@media print{body{background:#fff;color:#111}.sidebar,.topbar,.hero-actions,.searchbox,.btn{display:none!important}.layout{display:block}.content{max-width:none;padding:0}.hero,.card,.stat{background:#fff;color:#111;box-shadow:none;border:1px solid #ddd;break-inside:avoid}.hero p,.section-intro,.card p,.muted,td,ul,ol{color:#333}.section{break-inside:avoid}.section h2{color:#111}.tablewrap{overflow:visible}table{background:#fff}th{background:#eee;color:#111}td{color:#111}pre{white-space:pre-wrap;background:#f5f5f5;color:#111}.footer{color:#555}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brandmark">✉</div><div><strong>SaffatMail</strong><small>MASTER PRODUCT BRIEF</small></div></div>
+  <div class="navlabel">Document</div>
+  <nav class="nav" id="nav">
+    <a href="#overview" class="active"><span class="n">✦</span> Executive overview</a>
+    <a href="#vision"><span class="n">◎</span> Vision & objectives</a>
+    <a href="#personas"><span class="n">♙</span> Users & permissions</a>
+    <a href="#architecture"><span class="n">⌘</span> System architecture</a>
+    <a href="#requirements"><span class="n">▤</span> Functional requirements</a>
+    <a href="#data"><span class="n">▦</span> Data architecture</a>
+    <a href="#security"><span class="n">⬡</span> Security & abuse</a>
+    <a href="#experience"><span class="n">◫</span> UI/UX requirements</a>
+    <a href="#api"><span class="n">{ }</span> API standards</a>
+    <a href="#operations"><span class="n">◉</span> Operations & deployment</a>
+    <a href="#testing"><span class="n">✓</span> QA & acceptance</a>
+    <a href="#roadmap"><span class="n">➜</span> Roadmap</a>
+    <a href="#agent"><span class="n">✧</span> AI agent instructions</a>
+  </nav>
+  <div class="sidefoot"><b>Document progress</b><p id="progressText">0 of 13 sections reviewed</p><div class="progress" style="margin-top:10px"><span id="progressBar"></span></div></div>
+  <div class="toc-note">Version 1.0 · 07 Dec 2026<br>Owner: SaffatMail Product Team</div>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:10px"><button class="btn mobilemenu" id="menuBtn">☰</button><span class="crumb">SaffatMail / <b style="color:#e8edff">Master PRD</b></span></div>
+  <div class="top-actions"><span class="pill">● Product specification</span><button class="btn" id="copyBrief">Copy agent brief</button><button class="btn primary" onclick="window.print()">↓ Export PDF</button></div>
+</header>
+<div class="content">
+<section class="hero" id="overview">
+  <span class="eyebrow">✦ Master Product Requirements Document</span>
+  <h1>Your Email Infrastructure.<br><span class="gradient">One Platform.</span></h1>
+  <p>A production-oriented blueprint for a multi-tenant email delivery platform with authenticated SMTP submission, REST APIs, sender-domain verification, delivery events, developer tooling, and centralized administration.</p>
+  <div class="hero-meta"><span>PRD v1.0</span><span>Product: SaffatMail</span><span>React + Tailwind</span><span>Node.js + Express</span><span>PostgreSQL</span><span>Free-first deployment</span></div>
+  <div class="hero-actions"><a class="btn primary" href="#architecture">Explore architecture →</a><a class="btn" href="#agent">AI agent handoff ↓</a></div>
+</section>
+<div class="stats">
+  <div class="stat"><b>4</b><small>Platform roles</small></div><div class="stat"><b>2</b><small>Submission interfaces · REST + SMTP</small></div><div class="stat"><b>Multi-tenant</b><small>Workspace & project isolation</small></div><div class="stat"><b>Free-first</b><small>Infrastructure strategy, not unlimited free</small></div>
+</div>
+
+<section class="section" id="vision">
+ <div class="section-head"><div><div class="kicker">01 · Product strategy</div><h2>Vision, goals & product boundaries</h2><p class="section-intro">SaffatMail gives developers and small teams a shared, secure place to submit and monitor transactional email.</p></div></div>
+ <div class="grid g2">
+  <article class="card"><div class="iconbox">✦</div><h3>Product vision</h3><p>Build a developer-friendly email delivery platform where each user or team owns isolated projects, sender identities, credentials, usage limits, and delivery history.</p></article>
+  <article class="card"><div class="iconbox">◎</div><h3>Core value</h3><p>One consistent delivery pipeline for SMTP and REST API submissions, with transparent statuses, predictable quotas, and provider flexibility.</p></article>
+  <article class="card"><h3>Primary objectives</h3><ul><li>Public registration with verified accounts.</li><li>Project-scoped API keys and SMTP credentials.</li><li>Authenticated transactional email submission.</li><li>Domain verification and sender authorization.</li><li>Queue-based delivery, events, logs, and quotas.</li><li>Owner/admin controls and abuse prevention.</li></ul></article>
+  <article class="card"><h3>Out of scope for V1</h3><ul><li>Gmail-like inbox or mailbox hosting.</li><li>Anonymous or unrestricted bulk relay.</li><li>Unlimited free delivery guarantees.</li><li>Marketing automation and contact campaigns.</li><li>Open relay or arbitrary sender spoofing.</li></ul></article>
+ </div>
+ <div class="callout warn"><b>Product constraint:</b> “Free-first” describes the deployment target. It does not guarantee free, unlimited, always-on SMTP infrastructure. Public SMTP needs inbound TCP support, TLS, DNS, provider permission, and a delivery provider that permits the intended use.</div>
+</section>
+
+<section class="section" id="personas">
+ <div class="section-head"><div><div class="kicker">02 · Users & access</div><h2>Personas, roles & permissions</h2><p class="section-intro">The platform is public-facing, but access is authenticated and scoped to workspaces and projects.</p></div></div>
+ <div class="grid g4">
+  <article class="card"><div class="iconbox">♛</div><h3>Platform Owner</h3><span class="tag">Super Admin</span><p>Controls global settings, providers, quotas, administrators, platform security, and service health.</p></article>
+  <article class="card"><div class="iconbox">⬡</div><h3>Administrator</h3><span class="tag">Operations</span><p>Moderates users, handles abuse cases, monitors delivery, and performs explicitly scoped support tasks.</p></article>
+  <article class="card"><div class="iconbox">⌘</div><h3>Developer</h3><span class="tag green">Project owner</span><p>Creates projects, keys, SMTP credentials, sender domains, templates, and webhooks.</p></article>
+  <article class="card"><div class="iconbox">♙</div><h3>Regular User</h3><span class="tag">Member</span><p>Sends authorized email, views their own activity, and manages allowed project settings.</p></article>
+ </div>
+ <div class="tablewrap"><table><thead><tr><th>Permission</th><th>Owner</th><th>Admin</th><th>Developer</th><th>User</th></tr></thead><tbody>
+ <tr><td>Global provider settings</td><td>Full</td><td>No</td><td>No</td><td>No</td></tr><tr><td>User moderation</td><td>Full</td><td>Scoped</td><td>No</td><td>No</td></tr><tr><td>Create API / SMTP credentials</td><td>Yes</td><td>Scoped</td><td>Own projects</td><td>Allowed projects</td></tr><tr><td>Send authorized email</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr><tr><td>View other tenants' content</td><td>Audited break-glass only</td><td>No by default</td><td>No</td><td>No</td></tr><tr><td>Change global quotas</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr></tbody></table></div>
+ <div class="callout">Authorization must be enforced on the server for every request. Hiding a button in the UI is not access control. Admin access to user message content should be minimized and audited.</div>
+</section>
+
+<section class="section" id="architecture">
+ <div class="section-head"><div><div class="kicker">03 · Technical architecture</div><h2>System architecture</h2><p class="section-intro">A modular monolith first, with separately runnable API, SMTP gateway, and queue worker processes.</p></div></div>
+ <div class="imagebanner" role="img" aria-label="Abstract technology network visual"></div>
+ <div class="card">
+  <div class="flow"><div class="flowbox">Web dashboard<br><small>React / Vite</small></div><span class="arrow">→</span><div class="flowbox">REST API<br><small>Express · HTTPS</small></div><span class="arrow">→</span><div class="flowbox">Shared domain services<br><small>Auth · quota · validation</small></div></div>
+  <div style="text-align:center;color:#8190b0;padding:8px">↑ SMTP submission (TLS) connects to the same shared submission pipeline ↑</div>
+  <div class="flow"><div class="flowbox">SMTP Gateway<br><small>TCP 587 / 465</small></div><span class="arrow">→</span><div class="flowbox">Queue<br><small>Redis / BullMQ</small></div><span class="arrow">→</span><div class="flowbox">Worker<br><small>retry · idempotency</small></div><span class="arrow">→</span><div class="flowbox">Provider adapters<br><small>HTTPS API / SMTP relay</small></div></div>
+  <div class="flow" style="margin-top:13px"><div class="flowbox">PostgreSQL<br><small>persistent records</small></div><div class="flowbox">Object storage<br><small>optional attachments</small></div><div class="flowbox">Monitoring<br><small>logs · metrics · alerts</small></div></div>
+ </div>
+ <div class="grid g3" style="margin-top:14px">
+  <article class="card"><h3>Web application</h3><p>React, Vite, Tailwind CSS, React Router, TanStack Query, React Hook Form, Zod, and Lucide icons.</p></article>
+  <article class="card"><h3>Application services</h3><p>Node.js, Express, Prisma, PostgreSQL, Redis, BullMQ, Nodemailer, and a maintained SMTP server library.</p></article>
+  <article class="card"><h3>Infrastructure</h3><p>HTTPS reverse proxy, DNS, TLS certificates, separate processes, health checks, backups, and provider credentials.</p></article>
+ </div>
+ <div class="callout warn"><b>Hosting reality:</b> Typical serverless HTTP functions do not automatically provide a raw TCP SMTP listener. Deploy the SMTP process only on a host that explicitly permits inbound TCP on the required port. If free hosting cannot provide it, launch REST API first and keep SMTP gateway as a separately deployable component.</div>
+</section>
+
+<section class="section" id="requirements">
+ <div class="section-head"><div><div class="kicker">04 · Product behavior</div><h2>Functional requirements</h2><p class="section-intro">Each feature below defines expected behavior, not just a screen or button.</p></div></div>
+ <div class="grid g2">
+  <article class="card"><h3>FR-01 · Authentication</h3><ul><li>Email/password registration and verification.</li><li>Login, logout, password reset, session revocation.</li><li>Short-lived access token and rotating refresh session.</li><li>Optional TOTP MFA and login history.</li><li>Progressive throttling for authentication attempts.</li></ul></article>
+  <article class="card"><h3>FR-02 · Workspaces & projects</h3><ul><li>Personal workspace created at signup.</li><li>Multiple projects per workspace.</li><li>Project-scoped credentials, domains, quota, and logs.</li><li>Future team invitations and membership roles.</li><li>Workspace deletion and export workflow.</li></ul></article>
+  <article class="card"><h3>FR-03 · SMTP gateway</h3><ul><li>Authenticated submission over TLS / STARTTLS.</li><li>Project-scoped SMTP usernames and secrets.</li><li>Credential revocation and connection limits.</li><li>Sender authorization and message-size limits.</li><li>All accepted messages enter the common queue.</li><li>No anonymous relay or sender spoofing.</li></ul></article>
+  <article class="card"><h3>FR-04 · REST email API</h3><p><code>POST /v1/emails/send</code></p><ul><li>Bearer API key with project scope.</li><li>Validate sender, recipients, payload size, and quota.</li><li>Accept asynchronously and return a message ID.</li><li>Idempotency key for safe client retries.</li><li>Consistent JSON errors and rate-limit headers.</li></ul></article>
+  <article class="card"><h3>FR-05 · Templates</h3><ul><li>Create, edit, preview, version, and delete templates.</li><li>HTML and plain-text alternatives.</li><li>Variable interpolation with escaping by default.</li><li>Prevent untrusted content from injecting markup.</li></ul></article>
+  <article class="card"><h3>FR-06 · Email activity</h3><ul><li>Search by recipient, sender, ID, status, and date.</li><li>Pagination and project filters.</li><li>Store metadata and lifecycle events.</li><li>Do not claim queue acceptance equals delivery.</li><li>Minimize message-body retention.</li></ul></article>
+  <article class="card"><h3>FR-07 · Sender domains</h3><ul><li>Add domain and prove ownership with DNS TXT.</li><li>Display provider-specific SPF and DKIM records.</li><li>Check DMARC alignment and verification state.</li><li>Only verified sender identities may submit mail.</li><li>Allow domain suspension and re-verification.</li></ul></article>
+  <article class="card"><h3>FR-08 · Webhooks</h3><ul><li>HTTPS endpoint registration.</li><li>Signed payloads with timestamp and event ID.</li><li>Retry policy and delivery attempt history.</li><li>Idempotent event handling and secret rotation.</li></ul></article>
+  <article class="card"><h3>FR-09 · Usage & quotas</h3><ul><li>Daily and monthly per-project counters.</li><li>Atomic quota reservation under concurrency.</li><li>Per-user, per-project, and global limits.</li><li>Clear usage, reset time, and rejection reason.</li></ul></article>
+  <article class="card"><h3>FR-10 · Admin controls</h3><ul><li>Manage users, projects, providers, and quotas.</li><li>Suspend accounts and revoke credentials.</li><li>Monitor queue, provider health, and failure rates.</li><li>Record privileged actions in immutable audit history.</li></ul></article>
+ </div>
+ <h3 style="margin-top:22px">Email lifecycle states</h3>
+ <div class="tablewrap"><table><thead><tr><th>Status</th><th>Definition</th><th>Expected behavior</th></tr></thead><tbody>
+ <tr><td><span class="tag">queued</span></td><td>Accepted into platform queue</td><td>Not yet handed to provider</td></tr><tr><td><span class="tag">processing</span></td><td>Worker is processing job</td><td>Transient internal state</td></tr><tr><td><span class="tag green">accepted</span></td><td>Upstream provider accepted message</td><td>Not proof of inbox delivery</td></tr><tr><td><span class="tag green">delivered</span></td><td>Provider reports recipient server accepted</td><td>May not mean inbox placement</td></tr><tr><td><span class="tag amber">deferred</span></td><td>Temporary delivery delay</td><td>Retry under policy</td></tr><tr><td><span class="tag red">bounced / failed</span></td><td>Delivery failed</td><td>Classify permanent vs transient</td></tr><tr><td><span class="tag red">rejected</span></td><td>Provider or platform refused</td><td>Expose safe error reason</td></tr></tbody></table></div>
+</section>
+
+<section class="section" id="data">
+ <div class="section-head"><div><div class="kicker">05 · Persistence</div><h2>Database & data relationships</h2><p class="section-intro">PostgreSQL is the source of truth. Redis is for transient queue and coordination workloads, not the only copy of business records.</p></div></div>
+ <div class="grid g3">
+  <article class="card"><h3>Identity</h3><p><code>users</code>, <code>sessions</code>, <code>organizations</code>, <code>memberships</code></p></article>
+  <article class="card"><h3>Developer assets</h3><p><code>projects</code>, <code>api_keys</code>, <code>smtp_credentials</code>, <code>domains</code></p></article>
+  <article class="card"><h3>Email delivery</h3><p><code>emails</code>, <code>email_events</code>, <code>templates</code>, <code>suppression_entries</code></p></article>
+  <article class="card"><h3>Usage & providers</h3><p><code>usage_counters</code>, <code>provider_accounts</code>, <code>provider_events</code></p></article>
+  <article class="card"><h3>Integrations</h3><p><code>webhook_endpoints</code>, <code>webhook_deliveries</code>, <code>domain_dns_records</code></p></article>
+  <article class="card"><h3>Governance</h3><p><code>audit_logs</code>, <code>admin_actions</code>, <code>security_events</code></p></article>
+ </div>
+ <h3 style="margin-top:22px">Core entity relationship</h3>
+ <pre>USER
+ └── ORGANIZATION
+      ├── MEMBERSHIPS ── USER
+      └── PROJECT
+           ├── API_KEYS
+           ├── SMTP_CREDENTIALS
+           ├── DOMAINS
+           │    └── DNS_RECORDS
+           ├── EMAILS
+           │    └── EMAIL_EVENTS
+           ├── EMAIL_TEMPLATES
+           ├── USAGE_COUNTERS
+           ├── WEBHOOK_ENDPOINTS
+           │    └── WEBHOOK_DELIVERIES
+           └── SUPPRESSION_ENTRIES
+
+GLOBAL / OWNER CONTROL
+ ├── PROVIDER_ACCOUNTS
+ ├── AUDIT_LOGS
+ └── PLATFORM_SETTINGS</pre>
+ <div class="callout"><b>Isolation rule:</b> Every tenant-owned record must include a trusted organization/project relationship. Resolve ownership from the authenticated principal and database relations, never from an unchecked client-supplied owner ID. Use foreign keys, unique constraints, indexes, transactions, and consider PostgreSQL row-level security as defense in depth.</div>
+</section>
+
+<section class="section" id="security">
+ <div class="section-head"><div><div class="kicker">06 · Trust & safety</div><h2>Security, privacy & abuse prevention</h2><p class="section-intro">Public registration increases the abuse surface. The system must be safe by default before public launch.</p></div></div>
+ <div class="grid g2">
+  <article class="card"><h3>Authentication & sessions</h3><ul><li>Argon2id password hashing.</li><li>Short-lived access credentials.</li><li>Rotating, revocable refresh sessions.</li><li>HttpOnly, Secure, SameSite cookies where appropriate.</li><li>CSRF protection for cookie-authenticated state changes.</li><li>Optional MFA and recovery controls.</li></ul></article>
+  <article class="card"><h3>API & SMTP credentials</h3><ul><li>Cryptographically random high-entropy secrets.</li><li>Show secret once; store verifier/hash only.</li><li>Scope credentials to project and permissions.</li><li>Expiry, rotation, revocation, and last-used metadata.</li><li>Never expose secrets in logs or frontend bundles.</li></ul></article>
+  <article class="card"><h3>Provider secret management</h3><ul><li>Encrypt reversible provider tokens using authenticated encryption such as AES-256-GCM.</li><li>Keep encryption keys outside the database.</li><li>Support key rotation and access audit.</li><li>Redact secret values from exceptions and telemetry.</li></ul></article>
+  <article class="card"><h3>Abuse controls</h3><ul><li>Verified accounts and sender domains.</li><li>Conservative new-account limits.</li><li>Per-account, project, recipient, and IP throttles.</li><li>Bounce/complaint suppression and abuse review.</li><li>Block phishing, spoofing, and prohibited sending patterns.</li><li>Suspension, appeal, and audit workflow.</li></ul></article>
+  <article class="card"><h3>Transport & application</h3><ul><li>HTTPS and TLS 1.2+ minimum.</li><li>SMTP AUTH only over encrypted transport.</li><li>Strict CORS allowlist and security headers.</li><li>Schema validation and parameterized database access.</li><li>Request size, timeout, and connection limits.</li><li>Dependency and vulnerability scanning.</li></ul></article>
+  <article class="card"><h3>Privacy & retention</h3><ul><li>Collect only necessary metadata.</li><li>Restrict access to message bodies and attachments.</li><li>Document retention and deletion periods.</li><li>Support account export and deletion.</li><li>Audit privileged access to sensitive records.</li></ul></article>
+ </div>
+ <div class="callout warn"><b>Public-launch gate:</b> No open relay, no anonymous submission, no arbitrary From spoofing, no unrestricted bulk sending. Verify the delivery provider's acceptable-use terms and ensure the platform has a complaint response and abuse contact process.</div>
+</section>
+
+<section class="section" id="experience">
+ <div class="section-head"><div><div class="kicker">07 · Experience design</div><h2>Frontend & UX specification</h2><p class="section-intro">A polished dark-first developer console, with a public marketing site and a separate authenticated application.</p></div></div>
+ <div class="imagebanner" style="background-image:linear-gradient(90deg,#0b102088,#0b102044),url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1400&q=80')"></div>
+ <div class="grid g2">
+  <article class="card"><h3>Public website</h3><ul><li>Home, Features, Docs, API Reference, Pricing, Status.</li><li>Hero with clear value proposition and CTAs.</li><li>SMTP and REST integration explanation.</li><li>Security, FAQ, footer, contact/abuse route.</li></ul></article>
+  <article class="card"><h3>Authenticated app</h3><ul><li>Overview dashboard.</li><li>Compose email and templates.</li><li>Email activity and delivery details.</li><li>Projects, API keys, SMTP credentials.</li><li>Domains, usage, webhooks, account security.</li></ul></article>
+  <article class="card"><h3>Admin console</h3><ul><li>Platform health and delivery overview.</li><li>User, workspace, and project moderation.</li><li>Provider and queue operations.</li><li>Quota policy, abuse review, audit logs.</li></ul></article>
+  <article class="card"><h3>Interaction states</h3><ul><li>Loading skeletons and disabled states.</li><li>Empty states with next action.</li><li>Inline validation and clear errors.</li><li>Success feedback and confirmation dialogs.</li><li>Pagination, filtering, and search.</li></ul></article>
+ </div>
+ <h3 style="margin-top:22px">Design tokens</h3>
+ <div class="card"><div class="grid g4">
+  <div><div style="height:42px;border-radius:10px;background:#080d1b;border:1px solid #ffffff20"></div><p><b>Background</b><br><code>#080D1B</code></p></div>
+  <div><div style="height:42px;border-radius:10px;background:#141f36"></div><p><b>Surface</b><br><code>#141F36</code></p></div>
+  <div><div style="height:42px;border-radius:10px;background:#8b70ff"></div><p><b>Primary</b><br><code>#8B70FF</code></p></div>
+  <div><div style="height:42px;border-radius:10px;background:#47d7ce"></div><p><b>Accent</b><br><code>#47D7CE</code></p></div>
+ </div><p class="small">Typography: Inter or Manrope for UI; JetBrains Mono for credentials, code, and technical values. Maintain WCAG AA contrast and visible keyboard focus.</p></div>
+ <h3 style="margin-top:22px">Required screens</h3>
+ <div class="tablewrap"><table><thead><tr><th>Area</th><th>Screen</th><th>Key capabilities</th></tr></thead><tbody>
+ <tr><td>Public</td><td>Landing, Features, Docs, Status</td><td>Product discovery and documentation</td></tr><tr><td>Auth</td><td>Register, Login, Verify, Reset</td><td>Secure account lifecycle</td></tr><tr><td>App</td><td>Dashboard, Compose, Activity, Detail</td><td>Send and inspect email</td></tr><tr><td>Developer</td><td>Projects, API Keys, SMTP, Domains</td><td>Integration management</td></tr><tr><td>Settings</td><td>Templates, Webhooks, Usage, Profile</td><td>Configuration and observability</td></tr><tr><td>Admin</td><td>Overview, Users, Providers, Queue, Audit</td><td>Platform operations</td></tr></tbody></table></div>
+</section>
+
+<section class="section" id="api">
+ <div class="section-head"><div><div class="kicker">08 · Developer contract</div><h2>REST API & integration standards</h2><p class="section-intro">Stable, versioned contracts shared by SDKs, websites, backend applications, and SMTP submission.</p></div></div>
+ <div class="card">
+  <h3>Base URL & authentication</h3><pre>https://api.your-domain.example/v1
+
+Authorization: Bearer YOUR_PROJECT_API_KEY
+Content-Type: application/json</pre>
+  <h3 style="margin-top:20px">Send email request</h3><pre>POST /v1/emails/send
+
+{
+  "from": "SaffatMail &lt;verified@your-domain.example&gt;",
+  "to": ["recipient@example.net"],
+  "subject": "Welcome",
+  "html": "&lt;h1&gt;Welcome!&lt;/h1&gt;",
+  "text": "Welcome!"
+}</pre>
+  <h3 style="margin-top:20px">Accepted response</h3><pre>{
+  "success": true,
+  "data": {
+    "email_id": "email_generated_id",
+    "status": "queued"
+  }
+}</pre>
+  <div class="callout">The response means the platform accepted the request for processing. It does not mean the recipient server or inbox has received the email.</div>
+ </div>
+ <h3 style="margin-top:20px">Endpoint catalogue</h3>
+ <div class="tablewrap"><table><thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead><tbody>
+ <tr><td>POST</td><td><code>/v1/emails/send</code></td><td>Submit email</td></tr><tr><td>GET</td><td><code>/v1/emails</code></td><td>List project email activity</td></tr><tr><td>GET</td><td><code>/v1/emails/:id</code></td><td>Get email detail</td></tr><tr><td>POST</td><td><code>/v1/emails/:id/retry</code></td><td>Retry eligible failure</td></tr><tr><td>GET / POST / DELETE</td><td><code>/v1/api-keys</code></td><td>Manage API keys</td></tr><tr><td>GET / POST</td><td><code>/v1/domains</code></td><td>Manage sender domains</td></tr><tr><td>POST</td><td><code>/v1/domains/:id/verify</code></td><td>Check DNS verification</td></tr><tr><td>GET</td><td><code>/v1/usage</code></td><td>Read quota and usage</td></tr><tr><td>POST</td><td><code>/v1/webhooks</code></td><td>Register webhook</td></tr></tbody></table></div>
+ <h3 style="margin-top:20px">Standard error shape</h3><pre>{
+  "success": false,
+  "error": {
+    "code": "QUOTA_EXCEEDED",
+    "message": "The project sending quota has been reached.",
+    "request_id": "req_generated_id"
+  }
+}</pre>
+ <p class="muted small">Use appropriate HTTP status codes: 200, 201, 202, 400, 401, 403, 404, 409, 422, 429, 500, and 503. Include pagination, rate-limit headers, idempotency support, and request IDs.</p>
+</section>
+
+<section class="section" id="operations">
+ <div class="section-head"><div><div class="kicker">09 · Reliability & release</div><h2>Operations, deployment & monitoring</h2><p class="section-intro">Keep the platform deployable in constrained free tiers, while documenting what requires paid or dedicated infrastructure.</p></div></div>
+ <div class="grid g2">
+  <article class="card"><h3>Suggested deployment split</h3><ul><li>React static frontend: static hosting.</li><li>Express API: Node.js host with persistent process support.</li><li>PostgreSQL: managed database with backups.</li><li>Redis/BullMQ: compatible persistent queue service.</li><li>SMTP gateway: host with inbound TCP and TLS support.</li><li>Worker: separate process or worker service.</li></ul></article>
+  <article class="card"><h3>Free-tier caveats</h3><ul><li>Free services may sleep, suspend, or impose compute limits.</li><li>Some hosts block outbound or inbound SMTP ports.</li><li>Some providers require domain verification and approval.</li><li>Database storage and connection limits apply.</li><li>Do not promise always-on or unlimited delivery.</li></ul></article>
+  <article class="card"><h3>Queue reliability</h3><ul><li>At-least-once processing with idempotency.</li><li>Exponential backoff and bounded retries.</li><li>Dead-letter queue and operator replay.</li><li>Provider timeout and circuit breaker.</li><li>Handle uncertain upstream acceptance safely.</li></ul></article>
+  <article class="card"><h3>Monitoring</h3><ul><li>API latency and error rate.</li><li>SMTP connection and authentication metrics.</li><li>Queue depth and oldest-job age.</li><li>Worker failures and retry counts.</li><li>Provider latency and delivery outcomes.</li><li>Database health, resource usage, and backup status.</li></ul></article>
+ </div>
+ <h3 style="margin-top:20px">Core environment variables</h3>
+ <pre>NODE_ENV=production
+PORT=3000
+DATABASE_URL=YOUR_POSTGRES_CONNECTION_STRING
+REDIS_URL=YOUR_REDIS_CONNECTION_STRING
+APP_ORIGIN=https://app.your-domain.example
+API_ORIGIN=https://api.your-domain.example
+SESSION_SECRET=GENERATE_A_LONG_RANDOM_SECRET
+DATA_ENCRYPTION_KEY=MANAGED_SECRET_KEY
+EMAIL_PROVIDER=YOUR_CONFIGURED_PROVIDER
+EMAIL_PROVIDER_API_KEY=YOUR_PROVIDER_SECRET
+SMTP_HOST=smtp.your-domain.example
+SMTP_PORT=587
+SMTP_TLS_MODE=starttls</pre>
+ <div class="callout warn">Never commit real secrets. Keep <code>.env</code> out of Git, use the hosting platform's secret manager, rotate credentials after exposure, and validate all required configuration at startup.</div>
+</section>
+
+<section class="section" id="testing">
+ <div class="section-head"><div><div class="kicker">10 · Quality gates</div><h2>Testing & acceptance criteria</h2><p class="section-intro">The product is not production-ready until the critical tenant, credential, delivery, and abuse scenarios pass.</p></div></div>
+ <div class="grid g2">
+  <article class="card"><h3>Test coverage categories</h3><ul><li>Unit tests for business rules.</li><li>Integration tests for API and database.</li><li>Auth/session and authorization tests.</li><li>Tenant isolation tests.</li><li>SMTP authentication and submission tests.</li><li>Provider adapter and webhook tests.</li><li>Queue retry and idempotency tests.</li><li>End-to-end user journey tests.</li></ul></article>
+  <article class="card"><h3>Non-functional requirements</h3><ul><li>Accessible keyboard navigation and contrast.</li><li>Responsive layouts from 360px upward.</li><li>Structured logs with secret redaction.</li><li>Database backup and restore rehearsal.</li><li>Documented operational runbooks.</li><li>Dependency scanning and patch process.</li><li>Defined retention and deletion behavior.</li></ul></article>
+ </div>
+ <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h3>Interactive release checklist</h3><span class="tag" id="checkCount">0 / 15 complete</span></div><p>Tick each item as the implementation is verified. This checklist is local to this document view.</p><ul class="checklist" id="releaseChecks">
+ <li><input type="checkbox"><label>Registration, email verification, login, and session revocation work.</label></li>
+ <li><input type="checkbox"><label>Every tenant-owned query enforces project/workspace ownership.</label></li>
+ <li><input type="checkbox"><label>API keys are hashed, scoped, revocable, and shown only once.</label></li>
+ <li><input type="checkbox"><label>SMTP credentials are project-scoped and securely verifiable.</label></li>
+ <li><input type="checkbox"><label>REST API submits real email through a configured provider.</label></li>
+ <li><input type="checkbox"><label>SMTP accepts authenticated TLS submissions on an approved host.</label></li>
+ <li><input type="checkbox"><label>Only verified sender identities are accepted.</label></li>
+ <li><input type="checkbox"><label>Quota reservation is atomic under concurrent requests.</label></li>
+ <li><input type="checkbox"><label>Queue retries, idempotency, and dead-letter handling work.</label></li>
+ <li><input type="checkbox"><label>Provider events update lifecycle status accurately.</label></li>
+ <li><input type="checkbox"><label>Abuse controls, suppression, and account suspension work.</label></li>
+ <li><input type="checkbox"><label>Admin actions are permission-checked and audited.</label></li>
+ <li><input type="checkbox"><label>Backups and a restore procedure are verified.</label></li>
+ <li><input type="checkbox"><label>Monitoring and operational alerts are configured.</label></li>
+ <li><input type="checkbox"><label>Provider terms, privacy policy, and acceptable-use policy are reviewed.</label></li>
+ </ul></div>
+</section>
+
+<section class="section" id="roadmap">
+ <div class="section-head"><div><div class="kicker">11 · Delivery plan</div><h2>Implementation roadmap</h2><p class="section-intro">Build in verifiable milestones. Do not generate the entire platform as one unreviewed code dump.</p></div></div>
+ <div class="grid g2">
+  <article class="card"><span class="tag">Milestone 01</span><h3>Foundation</h3><p>Monorepo, React shell, Express app, Prisma, database connection, environment validation, health checks.</p></article>
+  <article class="card"><span class="tag">Milestone 02</span><h3>Identity & tenancy</h3><p>Registration, verification, sessions, workspaces, memberships, roles, tenant authorization.</p></article>
+  <article class="card"><span class="tag">Milestone 03</span><h3>Developer credentials</h3><p>Projects, API keys, SMTP credentials, scopes, rotation, revocation, usage counters.</p></article>
+  <article class="card"><span class="tag">Milestone 04</span><h3>REST delivery</h3><p>Provider adapter, email validation, durable queue, worker, idempotency, logs, events.</p></article>
+  <article class="card"><span class="tag">Milestone 05</span><h3>SMTP submission</h3><p>TCP gateway, TLS, AUTH, project mapping, sender checks, queue handoff, throttling.</p></article>
+  <article class="card"><span class="tag">Milestone 06</span><h3>Domains & webhooks</h3><p>DNS ownership, SPF/DKIM/DMARC checks, sender identities, signed webhook delivery.</p></article>
+  <article class="card"><span class="tag">Milestone 07</span><h3>Product dashboards</h3><p>Usage, activity, templates, project management, docs, user settings, admin console.</p></article>
+  <article class="card"><span class="tag green">Milestone 08</span><h3>Production gates</h3><p>Security review, abuse workflows, tests, backups, monitoring, provider review, staged launch.</p></article>
+ </div>
+</section>
+
+<section class="section" id="agent">
+ <div class="section-head"><div><div class="kicker">12 · Agent handoff</div><h2>Master instructions for AI coding agents</h2><p class="section-intro">Copy this section into your coding agent along with this HTML PRD. It defines implementation constraints and acceptance expectations.</p></div></div>
+ <div class="card">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>Implementation master prompt</h3><button class="btn primary" id="copyPrompt">Copy prompt</button></div>
+ <pre id="agentPrompt">PROJECT: SAFFATMAIL
+TYPE: Multi-tenant email delivery SaaS
+GOAL: Build a secure, production-oriented platform with REST API and authenticated SMTP submission.
+
+STACK
+- Frontend: React + Vite + Tailwind CSS
+- Backend: Node.js + Express
+- Database: PostgreSQL + Prisma
+- Queue: Redis + BullMQ (or a documented durable alternative)
+- Email: provider adapter, Nodemailer, maintained SMTP server library
+- Tests: unit, integration, security, and end-to-end
+
+ARCHITECTURE
+Use a modular monorepo with independently runnable processes:
+1. React web application
+2. Express REST API
+3. SMTP TCP submission gateway
+4. Queue worker
+
+Both REST and SMTP submissions must call the same domain services for authentication, tenant authorization, sender verification, quota reservation, message validation, and queue submission.
+
+MANDATORY PRODUCT CAPABILITIES
+- Public registration and verified accounts
+- Secure login, sessions, and password reset
+- Workspaces, memberships, and projects
+- RBAC and strict tenant isolation
+- Project-scoped API keys and SMTP credentials
+- REST email submission and authenticated SMTP submission
+- Sender-domain DNS verification
+- Queue processing, retry, idempotency, and dead-letter handling
+- Email lifecycle events and searchable logs
+- Per-project quotas and usage
+- Templates and signed webhooks
+- Owner/admin console and audit logs
+- Abuse prevention and suppression management
+
+SECURITY
+- Argon2id password hashing
+- Hash API keys and SMTP credential verifiers
+- Encrypt reversible provider secrets with authenticated encryption
+- Never expose secrets in frontend code or logs
+- HTTPS and TLS SMTP submission
+- No open relay, anonymous sending, or sender spoofing
+- Verify sender identity and domain ownership
+- Enforce rate limits and atomic quota reservation
+- Validate all input on the server
+- Audit privileged actions
+- Test cross-tenant access denial
+
+DELIVERY SEMANTICS
+- queued means accepted by SaffatMail queue, not delivered
+- provider accepted is not proof of inbox placement
+- process jobs idempotently
+- use bounded exponential retry and dead-letter queue
+- handle uncertain provider timeouts without duplicate sends where possible
+- process bounce, complaint, and suppression events
+
+INFRASTRUCTURE
+- Do not assume serverless HTTP hosting supports inbound SMTP TCP
+- Document required inbound/outbound ports, TLS, DNS, and provider approval
+- Keep API, SMTP, and worker processes independently deployable
+- Provide Dockerfiles, migrations, health checks, backup/restore instructions, and .env.example
+- Never claim free hosting provides unlimited or always-on production SMTP
+
+DEVELOPMENT METHOD
+Work milestone by milestone. First inspect the repository. Then provide the file plan, implement the smallest runnable foundation, run tests, fix failures, and document the result. Do not generate placeholder functionality for core security or delivery behavior. Do not claim code was tested unless it was actually run.
+
+DELIVERABLES
+- Complete source code
+- Database schema and migrations
+- Environment example without real secrets
+- API and SMTP documentation
+- Security and deployment documentation
+- Automated tests
+- Local development instructions
+- Production readiness checklist
+
+Follow the attached SaffatMail PRD as the product source of truth. Where infrastructure or provider constraints make a requirement impossible, explain the limitation and propose a compatible implementation rather than silently pretending it works.</pre>
+ </div>
+</section>
+
+<section class="section">
+ <div class="card" style="background:linear-gradient(120deg,#241d52,#123345);border-color:#8b70ff55">
+  <div class="kicker">Document governance</div><h2 style="margin:8px 0">Product decisions must stay explicit.</h2>
+  <p style="color:#c7d2ee">This PRD describes the target product and acceptance criteria. Provider-specific limits, legal requirements, deliverability behavior, and hosting availability must be verified before production launch. Any scope change should be recorded with an owner, reason, and impact.</p>
+  <div class="hero-meta"><span>Owner: Product Owner</span><span>Status: Draft for implementation</span><span>Next review: Before public beta</span></div>
+ </div>
+</section>
+<footer class="footer"><span>© 2026 SaffatMail · Master PRD v1.0</span><span>Prepared as an implementation handoff document · Not a deployment guarantee</span></footer>
+</div>
+</main>
+</div>
+<script>
+const sidebar=document.getElementById('sidebar');
+document.getElementById('menuBtn').addEventListener('click',()=>sidebar.classList.toggle('open'));
+document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.nav a').forEach(x=>x.classList.remove('active'));a.classList.add('active');sidebar.classList.remove('open')}));
+const sections=[...document.querySelectorAll('.section[id],#overview')];
+const navLinks=[...document.querySelectorAll('.nav a')];
+const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+entry.target.id))}}),{rootMargin:'-20% 0px -65% 0px'});
+sections.forEach(s=>observer.observe(s));
+const checks=[...document.querySelectorAll('#releaseChecks input')];
+function updateChecks(){const n=checks.filter(c=>c.checked).length;document.getElementById('checkCount').textContent=`${n} / ${checks.length} complete`;document.getElementById('progressText').textContent=`${n} of ${checks.length} release checks complete`;document.getElementById('progressBar').style.width=`${n/checks.length*100}%`}
+checks.forEach(c=>c.addEventListener('change',updateChecks));
+async function copyText(text,button){try{await navigator.clipboard.writeText(text);const old=button.textContent;button.textContent='Copied ✓';setTimeout(()=>button.textContent=old,1600)}catch(e){const area=document.createElement('textarea');area.value=text;document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();button.textContent='Copied ✓';setTimeout(()=>button.textContent='Copy',1600)}}
+document.getElementById('copyPrompt').addEventListener('click',e=>copyText(document.getElementById('agentPrompt').textContent,e.currentTarget));
+document.getElementById('copyBrief').addEventListener('click',e=>copyText(document.getElementById('agentPrompt').textContent,e.currentTarget));
+</script>
+</body>
+</html>

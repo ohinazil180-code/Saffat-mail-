@@ -1,0 +1,492 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GlobalRole {
+  OWNER
+  ADMIN
+  DEVELOPER
+  USER
+}
+
+enum AccountStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  DEVELOPER
+  MEMBER
+}
+
+enum DomainStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  SUSPENDED
+}
+
+enum EmailStatus {
+  queued
+  processing
+  accepted
+  delivered
+  deferred
+  bounced
+  failed
+  rejected
+}
+
+enum SubmissionChannel {
+  REST
+  SMTP
+  CONSOLE
+}
+
+enum SuppressionReason {
+  BOUNCE_HARD
+  COMPLAINT
+  MANUAL
+  ABUSE
+}
+
+enum ProviderType {
+  local_sink
+  smtp_relay
+  http_api
+}
+
+enum QueueJobStatus {
+  pending
+  processing
+  completed
+  retry_scheduled
+  dead_letter
+}
+
+model User {
+  id                  String                   @id @default(cuid())
+  email               String                   @unique
+  name                String
+  passwordHash        String                   @map("password_hash")
+  globalRole          GlobalRole               @default(DEVELOPER) @map("global_role")
+  status              AccountStatus            @default(PENDING_VERIFICATION)
+  emailVerifiedAt     DateTime?                @map("email_verified_at")
+  mfaEnabled          Boolean                  @default(false) @map("mfa_enabled")
+  mfaSecretEncrypted  String?                  @map("mfa_secret_encrypted")
+  createdAt           DateTime                 @default(now()) @map("created_at")
+  updatedAt           DateTime                 @updatedAt @map("updated_at")
+
+  sessions            Session[]
+  verificationTokens  EmailVerificationToken[]
+  resetTokens         PasswordResetToken[]
+  memberships         Membership[]
+  auditLogs           AuditLog[]
+  securityEvents      SecurityEvent[]
+
+  @@map("users")
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String    @map("user_id")
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  tokenFamily      String    @map("token_family")
+  userAgent        String?   @map("user_agent")
+  ipAddress        String?   @map("ip_address")
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  lastActiveAt     DateTime  @default(now()) @map("last_active_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenFamily])
+  @@map("sessions")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  suspended Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  memberships Membership[]
+  projects    Project[]
+
+  @@map("organizations")
+}
+
+model Membership {
+  id             String         @id @default(cuid())
+  organizationId String         @map("organization_id")
+  userId         String         @map("user_id")
+  role           MembershipRole @default(MEMBER)
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Project {
+  id               String   @id @default(cuid())
+  organizationId   String   @map("organization_id")
+  name             String
+  slug             String
+  dailyQuotaLimit  Int      @default(250) @map("daily_quota_limit")
+  monthlyQuotaLimit Int     @default(5000) @map("monthly_quota_limit")
+  suspended        Boolean  @default(false)
+  retentionDays    Int      @default(14) @map("retention_days")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  organization       Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  apiKeys            ApiKey[]
+  smtpCredentials    SmtpCredential[]
+  domains            Domain[]
+  emails             Email[]
+  templates          EmailTemplate[]
+  usageCounters      UsageCounter[]
+  webhookEndpoints   WebhookEndpoint[]
+  suppressionEntries SuppressionEntry[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+  @@map("projects")
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  projectId   String    @map("project_id")
+  name        String
+  keyPrefix   String    @map("key_prefix")
+  keyHash     String    @unique @map("key_hash")
+  scopes      String[]  @default(["emails:send", "emails:read"])
+  expiresAt   DateTime? @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  lastUsedAt  DateTime? @map("last_used_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("api_keys")
+}
+
+model SmtpCredential {
+  id           String    @id @default(cuid())
+  projectId    String    @map("project_id")
+  label        String
+  username     String    @unique
+  secretHash   String    @map("secret_hash")
+  expiresAt    DateTime? @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  lastUsedAt   DateTime? @map("last_used_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("smtp_credentials")
+}
+
+model Domain {
+  id                String       @id @default(cuid())
+  projectId         String       @map("project_id")
+  domainName        String       @map("domain_name")
+  verificationToken String       @map("verification_token")
+  status            DomainStatus @default(PENDING)
+  spfValid          Boolean      @default(false) @map("spf_valid")
+  dkimValid         Boolean      @default(false) @map("dkim_valid")
+  dmarcValid        Boolean      @default(false) @map("dmarc_valid")
+  verifiedAt        DateTime?    @map("verified_at")
+  lastCheckedAt     DateTime?    @map("last_checked_at")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  project    Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  dnsRecords DomainDnsRecord[]
+
+  @@unique([projectId, domainName])
+  @@index([projectId])
+  @@map("domains")
+}
+
+model DomainDnsRecord {
+  id        String   @id @default(cuid())
+  domainId  String   @map("domain_id")
+  purpose   String
+  recordType String  @map("record_type")
+  host      String
+  value     String
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  domain Domain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@index([domainId])
+  @@map("domain_dns_records")
+}
+
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  name      String
+  slug      String
+  subject   String
+  htmlBody  String   @map("html_body")
+  textBody  String?  @map("text_body")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  emails  Email[]
+
+  @@unique([projectId, slug])
+  @@index([projectId])
+  @@map("email_templates")
+}
+
+model Email {
+  id                String            @id @default(cuid())
+  projectId         String            @map("project_id")
+  templateId        String?           @map("template_id")
+  idempotencyKey    String?           @map("idempotency_key")
+  channel           SubmissionChannel
+  fromAddress       String            @map("from_address")
+  fromDomain        String            @map("from_domain")
+  toAddresses       String[]          @map("to_addresses")
+  subject           String
+  htmlBody          String?           @map("html_body")
+  textBody          String?           @map("text_body")
+  status            EmailStatus       @default(queued)
+  providerName      String?           @map("provider_name")
+  providerMessageId String?           @map("provider_message_id")
+  attempts          Int               @default(0)
+  lastError         String?           @map("last_error")
+  requestId         String            @map("request_id")
+  bodyExpiresAt     DateTime?         @map("body_expires_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  project  Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  template EmailTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  events   EmailEvent[]
+
+  @@unique([projectId, idempotencyKey])
+  @@index([projectId, createdAt])
+  @@index([projectId, status])
+  @@map("emails")
+}
+
+model EmailEvent {
+  id        String      @id @default(cuid())
+  emailId   String      @map("email_id")
+  status    EmailStatus
+  message   String
+  metadata  Json?
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  email Email @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@index([emailId, createdAt])
+  @@map("email_events")
+}
+
+model UsageCounter {
+  id          String   @id @default(cuid())
+  projectId   String   @map("project_id")
+  periodType  String   @map("period_type")
+  periodKey   String   @map("period_key")
+  usedCount   Int      @default(0) @map("used_count")
+  quotaLimit  Int      @map("quota_limit")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, periodType, periodKey])
+  @@map("usage_counters")
+}
+
+model WebhookEndpoint {
+  id              String   @id @default(cuid())
+  projectId       String   @map("project_id")
+  url             String
+  description     String?
+  events          String[] @default(["email.queued", "email.accepted", "email.delivered", "email.bounced", "email.failed"])
+  secretEncrypted String   @map("secret_encrypted")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  project    Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([projectId])
+  @@map("webhook_endpoints")
+}
+
+model WebhookDelivery {
+  id             String   @id @default(cuid())
+  endpointId     String   @map("endpoint_id")
+  eventId        String   @map("event_id")
+  eventType      String   @map("event_type")
+  payload        Json
+  responseStatus Int?     @map("response_status")
+  responseBody   String?  @map("response_body")
+  attempt        Int      @default(1)
+  success        Boolean  @default(false)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  endpoint WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@index([endpointId, createdAt])
+  @@map("webhook_deliveries")
+}
+
+model SuppressionEntry {
+  id        String            @id @default(cuid())
+  projectId String?           @map("project_id")
+  email     String
+  reason    SuppressionReason
+  source    String?
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, email])
+  @@index([email])
+  @@map("suppression_entries")
+}
+
+model ProviderAccount {
+  id                    String       @id @default(cuid())
+  name                  String       @unique
+  providerType          ProviderType @map("provider_type")
+  isActive              Boolean      @default(false) @map("is_active")
+  configPublic          Json         @map("config_public")
+  credentialsEncrypted  String?      @map("credentials_encrypted")
+  createdAt             DateTime     @default(now()) @map("created_at")
+  updatedAt             DateTime     @updatedAt @map("updated_at")
+
+  @@map("provider_accounts")
+}
+
+model SandboxMessage {
+  id          String   @id @default(cuid())
+  emailId     String?  @map("email_id")
+  projectId   String?  @map("project_id")
+  fromAddress String   @map("from_address")
+  toAddresses String[] @map("to_addresses")
+  subject     String
+  htmlBody    String?  @map("html_body")
+  textBody    String?  @map("text_body")
+  headers     Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("sandbox_messages")
+}
+
+model QueueJob {
+  id           String         @id @default(cuid())
+  queueName    String         @map("queue_name")
+  jobKey       String         @unique @map("job_key")
+  payload      Json
+  status       QueueJobStatus @default(pending)
+  attempts     Int            @default(0)
+  maxAttempts  Int            @default(4) @map("max_attempts")
+  runAt        DateTime       @default(now()) @map("run_at")
+  lockedAt     DateTime?      @map("locked_at")
+  lastError    String?        @map("last_error")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  @@index([queueName, status, runAt])
+  @@map("queue_jobs")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?  @map("actor_id")
+  actorEmail String?  @map("actor_email")
+  action     String
+  targetType String   @map("target_type")
+  targetId   String   @map("target_id")
+  metadata   Json?
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  userId    String?  @map("user_id")
+  eventType String   @map("event_type")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("security_events")
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_settings")
+}
