@@ -34,10 +34,12 @@ CREATE TABLE IF NOT EXISTS "email_verification_tokens" (
   "id" TEXT NOT NULL PRIMARY KEY,
   "user_id" TEXT NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
   "token_hash" TEXT NOT NULL UNIQUE,
+  "attempts" INTEGER NOT NULL DEFAULT 0,
   "expires_at" TIMESTAMPTZ NOT NULL,
   "used_at" TIMESTAMPTZ,
   "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE "email_verification_tokens" ADD COLUMN IF NOT EXISTS "attempts" INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS "idx_evt_user_id" ON "email_verification_tokens"("user_id");
 
 CREATE TABLE IF NOT EXISTS "password_reset_tokens" (
@@ -310,3 +312,22 @@ CREATE TABLE IF NOT EXISTS "platform_settings" (
   "value" JSONB NOT NULL,
   "updated_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS "gmail_smtp_accounts" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "email_address" TEXT NOT NULL UNIQUE,
+  "encrypted_app_password" TEXT NOT NULL,
+  "sender_name" TEXT NOT NULL,
+  "account_label" TEXT,
+  "enabled" BOOLEAN NOT NULL DEFAULT true,
+  "daily_limit" INTEGER NOT NULL DEFAULT 400,
+  "sent_today" INTEGER NOT NULL DEFAULT 0,
+  "quota_date" TEXT NOT NULL DEFAULT '',
+  "connection_status" TEXT NOT NULL DEFAULT 'untested',
+  "last_success_at" TIMESTAMPTZ,
+  "last_error" TEXT,
+  "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updated_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS "idx_gmail_smtp_pool" ON "gmail_smtp_accounts"("enabled", "quota_date", "sent_today");
+

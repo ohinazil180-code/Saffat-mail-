@@ -28,6 +28,7 @@ export function AuthPage() {
   const [mfaPrompted, setMfaPrompted] = useState(false);
 
   const [verifyToken, setVerifyToken] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [resetStep, setResetStep] = useState<'request' | 'confirm'>('request');
@@ -40,6 +41,14 @@ export function AuthPage() {
   useEffect(() => {
     if (user) navigate('/console', { replace: true });
   }, [user, navigate]);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setInterval(() => {
+      setResendCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [resendCooldown]);
 
   const loadBootstrapAndSandbox = async () => {
     try {
@@ -79,13 +88,14 @@ export function AuthPage() {
         skipAuthRefresh: true,
       });
       setNotice(
-        `Account created (${res.globalRole}). Verify your email before signing in.${
-          res.previewVerificationToken ? ' Token pre-filled below from local sandbox.' : ''
+        `Account created (${res.globalRole}). Enter the 6-digit OTP sent to ${res.email} (valid for 5 minutes).${
+          res.previewVerificationToken ? ' Preview OTP pre-filled below.' : ''
         }`
       );
       if (res.previewVerificationToken) {
         setVerifyToken(res.previewVerificationToken);
       }
+      setResendCooldown(60);
       setMode('verify');
       await loadBootstrapAndSandbox();
     } catch (err) {
@@ -103,7 +113,10 @@ export function AuthPage() {
     try {
       const res = await apiFetch<{ email: string }>('/api/auth/verify-email', {
         method: 'POST',
-        body: JSON.stringify({ token: verifyToken }),
+        body: JSON.stringify({
+          token: verifyToken.trim(),
+          email: email.trim() || undefined,
+        }),
         skipAuthRefresh: true,
       });
       setEmail(res.email);
@@ -111,6 +124,36 @@ export function AuthPage() {
       setMode('login');
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Verification failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (!email.trim()) {
+      setError('Enter your registered email address first.');
+      return;
+    }
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const res = await apiFetch<{ accepted: boolean; previewVerificationToken?: string }>(
+        '/api/auth/verify-email/resend',
+        {
+          method: 'POST',
+          body: JSON.stringify({ email: email.trim() }),
+          skipAuthRefresh: true,
+        }
+      );
+      if (res.previewVerificationToken) {
+        setVerifyToken(res.previewVerificationToken);
+      }
+      setResendCooldown(60);
+      setNotice('A fresh 6-digit OTP has been sent (valid for 5 minutes).');
+      await loadBootstrapAndSandbox();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Could not resend OTP.');
     } finally {
       setBusy(false);
     }
@@ -303,23 +346,45 @@ export function AuthPage() {
           {mode === 'verify' && (
             <form onSubmit={handleVerify} className="rounded-2xl border border-[#ADBEE6]/14 bg-[#10182B] p-6 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#9AA8C7] mb-1.5">Verification Token</label>
+                <label className="block text-xs font-medium text-[#9AA8C7] mb-1.5">Registered Email</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@company.example"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#080D1B] border border-[#ADBEE6]/20 text-sm text-white focus:outline-none focus:border-[#8B70FF]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#9AA8C7] mb-1.5">6-Digit Verification OTP</label>
                 <input
                   type="text"
                   required
+                  inputMode="numeric"
+                  maxLength={64}
                   value={verifyToken}
                   onChange={(e) => setVerifyToken(e.target.value)}
-                  placeholder="Paste verification token"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#080D1B] border border-[#ADBEE6]/20 text-xs font-mono text-white focus:outline-none focus:border-[#8B70FF]"
+                  placeholder="123456"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#080D1B] border border-[#ADBEE6]/20 text-base font-mono tracking-widest text-white focus:outline-none focus:border-[#8B70FF]"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full py-2.5 px-4 rounded-lg bg-[#8B70FF] hover:bg-[#7B5EFF] disabled:opacity-50 text-sm font-semibold text-white transition-colors"
-              >
-                {busy ? 'Verifying...' : 'Verify Account'}
-              </button>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="flex-1 py-2.5 px-4 rounded-lg bg-[#8B70FF] hover:bg-[#7B5EFF] disabled:opacity-50 text-sm font-semibold text-white transition-colors"
+                >
+                  {busy ? 'Verifying...' : 'Verify OTP'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || resendCooldown > 0}
+                  onClick={() => void handleResendOtp()}
+                  className="px-4 py-2.5 rounded-lg border border-[#ADBEE6]/20 text-xs font-semibold text-[#EEF2FF] hover:border-[#8B70FF] disabled:opacity-50 whitespace-nowrap"
+                >
+                  {resendCooldown > 0 ? `Resend (${resendCooldown}s)` : 'Resend OTP'}
+                </button>
+              </div>
             </form>
           )}
 

@@ -18,6 +18,7 @@ import {
   listSandboxMessages,
   moderateUser,
   replayDeadLetterJob,
+  sendAdminManualEmail,
   updateProjectQuotaPolicy,
   upsertProviderAccount,
 } from './services/adminService.ts';
@@ -31,12 +32,20 @@ import {
   loginUser,
   registerUser,
   requestPasswordReset,
+  resendVerificationOtp,
   revokeSession,
   rotateRefreshSession,
   setupMfaForUser,
   verifyEmailToken,
   type AuthenticatedUser,
 } from './services/authService.ts';
+import {
+  createGmailAccount,
+  deleteGmailAccount,
+  listGmailAccounts,
+  testGmailAccountConnection,
+  updateGmailAccount,
+} from './services/gmailSmtpService.ts';
 import {
   authenticateApiKey,
   createApiKey,
@@ -265,8 +274,22 @@ export function createApiApp(): express.Express {
     '/api/auth/verify-email',
     authLimiter,
     asyncHandler(async (req, res) => {
-      const { token } = z.object({ token: z.string().min(10) }).parse(req.body);
-      const data = await verifyEmailToken(token, req.ip);
+      const schema = z.object({
+        token: z.string().trim().min(6).max(128),
+        email: z.string().email().optional(),
+      });
+      const parsed = schema.parse(req.body);
+      const data = await verifyEmailToken(parsed.token, req.ip, parsed.email);
+      res.json({ success: true, data });
+    })
+  );
+
+  app.post(
+    '/api/auth/verify-email/resend',
+    authLimiter,
+    asyncHandler(async (req, res) => {
+      const { email } = z.object({ email: z.string().email() }).parse(req.body);
+      const data = await resendVerificationOtp(email, req.ip);
       res.json({ success: true, data });
     })
   );
@@ -1032,7 +1055,11 @@ export function createApiApp(): express.Express {
     requireSessionAuth,
     asyncHandler(async (req, res) => {
       assertPlatformAdmin(req.authUser!.globalRole);
-      const data = await listAdminUsers();
+      const data = await listAdminUsers({
+        search: typeof req.query.search === 'string' ? req.query.search : undefined,
+        status: typeof req.query.status === 'string' ? req.query.status : undefined,
+        verified: typeof req.query.verified === 'string' ? req.query.verified : undefined,
+      });
       res.json({ success: true, data });
     })
   );
@@ -1111,7 +1138,7 @@ export function createApiApp(): express.Express {
     asyncHandler(async (req, res) => {
       const schema = z.object({
         name: z.string().min(2).max(80),
-        providerType: z.enum(['local_sink', 'smtp_relay', 'http_api']),
+        providerType: z.enum(['local_sink', 'smtp_relay', 'http_api', 'gmail_pool']),
         isActive: z.boolean(),
         configPublic: z.record(z.string(), z.unknown()),
         secretCredentials: z.record(z.string(), z.string()).optional(),
@@ -1124,6 +1151,122 @@ export function createApiApp(): express.Express {
         ...parsed,
       });
       res.json({ success: true, data: { saved: true } });
+    })
+  );
+
+  // --- Multi-Account Gmail SMTP Pool Routes (Admin / Owner) ---
+  app.get(
+    '/api/admin/gmail-accounts',
+    requireSessionAuth,
+    asyncHandler(async (req, res) => {
+      assertPlatformAdmin(req.authUser!.globalRole);
+      const data = await listGmailAccounts();
+      res.json({ success: true, data });
+    })
+  );
+
+  app.post(
+    '/api/admin/gmail-accounts',
+    requireSessionAuth,
+    asyncHandler(async (req, res) => {
+      const schema = z.object({
+        emailAddress: z.string().email(),
+        appPassword: z.string().min(8).max(64),
+        senderName: z.string().max(100).optional(),
+        accountLabel: z.string().max(100).optional(),
+        dailyLimit: z.number().int().min(1).max(2000).optional(),
+      });
+      const parsed = schema.parse(req.body);
+      const data = await createGmailAccount({
+        actorId: req.authUser!.id,
+        actorEmail: req.authUser!.email,
+        actorRole: req.authUser!.globalRole,
+        ...parsed,
+      });
+      res.status(201).json({ success: true, data });
+    })
+  );
+
+  app.patch(
+    '/api/admin/gmail-accounts/:id',
+    requireSessionAuth,
+    asyncHandler(async (req, res) => {
+      const schema = z.object({
+        senderName: z.string().max(100).optional(),
+        accountLabel: z.string().max(100).nullable().optional(),
+        enabled: z.boolean().optional(),
+        dailyLimit: z.number().int().min(1).max(2000).optional(),
+        appPassword: z.string().max(64).optional(),
+      });
+      const parsed = schema.parse(req.body);
+      const data = await updateGmailAccount({
+        actorId: req.authUser!.id,
+        actorEmail: req.authUser!.email,
+        actorRole: req.authUser!.globalRole,
+        accountId: req.params.id,
+        ...parsed,
+      });
+      res.json({ success: true, data });
+    })
+  );
+
+  app.delete(
+    '/api/admin/gmail-accounts/:id',
+    requireSessionAuth,
+    asyncHandler(async (req, res) => {
+      await deleteGmailAccount({
+        actorId: req.authUser!.id,
+        actorEmail: req.authUser!.email,
+        actorRole: req.authUser!.globalRole,
+        accountId: req.params.id,
+      });
+      res.json({ success: true, data: { deleted: true } });
+    })
+  );
+
+  app.post(
+    '/api/admin/gmail-accounts/:id/test',
+    requireSessionAuth,
+    asyncHandler(async (req, res) => {
+      const schema = z.object({ sendTestTo: z.string().email().optional() });
+      const parsed = schema.parse(req.body || {});
+      const data = await testGmailAccountConnection({
+        actorId: req.authUser!.id,
+        actorEmail: req.authUser!.email,
+        actorRole: req.authUser!.globalRole,
+        accountId: req.params.id,
+        sendTestTo: parsed.sendTestTo,
+      });
+      res.json({ success: true, data });
+    })
+  );
+
+  app.post(
+    '/api/admin/manual-emails/send',
+    requireSessionAuth,
+    asyncHandler(async (req, res) => {
+      const schema = z.object({
+        mode: z.enum(['single', 'selected', 'all_eligible']),
+        customEmail: z.string().email().optional(),
+        userIds: z.array(z.string()).optional(),
+        gmailAccountId: z.string().optional(),
+        senderNameOverride: z.string().max(100).optional(),
+        subject: z.string().min(1).max(300),
+        bodyHtml: z.string().optional(),
+        bodyText: z.string().optional(),
+      });
+      const parsed = schema.parse(req.body);
+      if (!parsed.bodyHtml?.trim() && !parsed.bodyText?.trim()) {
+        return sendError(res, 422, 'MISSING_BODY', 'Provide message content before sending.', req.requestId);
+      }
+      const data = await sendAdminManualEmail({
+        actorId: req.authUser!.id,
+        actorEmail: req.authUser!.email,
+        actorRole: req.authUser!.globalRole,
+        requestId: req.requestId,
+        ...parsed,
+      });
+      res.status(202).json({ success: true, data });
     })
   );
 

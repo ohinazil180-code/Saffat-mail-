@@ -1,4 +1,6 @@
+import crypto from 'node:crypto';
 import { getDb, newId } from '../db/client.ts';
+import { deliverSystemEmail } from '../providers/providerAdapter.ts';
 import {
   decryptSecret,
   encryptSecret,
@@ -11,7 +13,16 @@ import {
 import { checkRateLimit } from '../security/rateLimit.ts';
 import { createTotpSecret, verifyTotpCode } from '../security/totp.ts';
 import { recordAuditLog, recordSecurityEvent } from './auditService.ts';
+import { SystemTemplates } from './systemTemplates.ts';
 import { DomainError, slugify, type GlobalRole } from './tenantService.ts';
+
+const MAX_OTP_ATTEMPTS = 5;
+const OTP_EXPIRY_MS = 5 * 60 * 1000;
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
+
+function generateSixDigitOtp(): string {
+  return String(crypto.randomInt(100000, 1000000));
+}
 
 export interface AuthenticatedUser {
   id: string;
@@ -50,8 +61,8 @@ export async function registerUser(params: {
   }
 
   const passwordHash = await hashPassword(params.password);
-  const rawVerificationToken = generateRandomToken(32);
-  const verificationTokenHash = sha256Hex(rawVerificationToken);
+  const rawVerificationOtp = generateSixDigitOtp();
+  const verificationTokenHash = sha256Hex(rawVerificationOtp);
 
   const result = await db.transaction(async (tx) => {
     const ownerCheck = await tx.query<{ cnt: string }>(
@@ -87,15 +98,18 @@ export async function registerUser(params: {
     );
 
     const evtId = newId('evt');
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS).toISOString();
     await tx.query(
       `INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at)
        VALUES ($1, $2, $3, $4)`,
       [evtId, userId, verificationTokenHash, expiresAt]
     );
 
-    // Record verification email in local sandbox sink so developer can verify immediately in preview
-    const verifyText = `Verify your SaffatMail account using token: ${rawVerificationToken}`;
+    const otpTemplate = SystemTemplates.registrationOtp({
+      name: params.name.trim(),
+      otp: rawVerificationOtp,
+      expiresMinutes: 5,
+    });
     await tx.query(
       `INSERT INTO sandbox_messages (id, project_id, from_address, to_addresses, subject, html_body, text_body, headers)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
@@ -104,15 +118,30 @@ export async function registerUser(params: {
         projectId,
         'auth@saffatmail.local',
         [normalizedEmail],
-        'Verify your SaffatMail account',
-        `<p>Welcome to SaffatMail, ${params.name.trim()}.</p><p>Your verification token is: <code>${rawVerificationToken}</code></p>`,
-        verifyText,
-        JSON.stringify({ 'X-SaffatMail-System': 'email-verification' }),
+        otpTemplate.subject,
+        otpTemplate.html,
+        otpTemplate.text,
+        JSON.stringify({ 'X-SaffatMail-System': 'email-verification-otp' }),
       ]
     );
 
-    return { userId, orgId, projectId, assignedRole };
+    return {
+      userId,
+      orgId,
+      projectId,
+      assignedRole,
+      verifyHtml: otpTemplate.html,
+      verifyText: otpTemplate.text,
+      verifySubject: otpTemplate.subject,
+    };
   });
+
+  await deliverSystemEmail({
+    to: normalizedEmail,
+    subject: result.verifySubject,
+    html: result.verifyHtml,
+    text: result.verifyText,
+  }).catch(() => undefined);
 
   await recordSecurityEvent({
     userId: result.userId,
@@ -130,37 +159,86 @@ export async function registerUser(params: {
     organizationId: result.orgId,
     defaultProjectId: result.projectId,
     // Surfaced in non-production preview response so verification can be tested cleanly without external SMTP
-    previewVerificationToken: process.env.NODE_ENV === 'production' ? undefined : rawVerificationToken,
+    previewVerificationToken: process.env.NODE_ENV === 'production' ? undefined : rawVerificationOtp,
   };
 }
 
-export async function verifyEmailToken(rawToken: string, ipAddress?: string): Promise<{ email: string }> {
+export async function verifyEmailToken(
+  rawToken: string,
+  ipAddress?: string,
+  email?: string
+): Promise<{ email: string }> {
   const db = await getDb();
-  const tokenHash = sha256Hex(rawToken.trim());
+  const cleanCode = rawToken.trim();
+  const tokenHash = sha256Hex(cleanCode);
+  const normalizedEmail = email?.trim().toLowerCase();
 
   const res = await db.query<{
     id: string;
     user_id: string;
     expires_at: string;
     used_at: string | null;
+    attempts: number;
     email: string;
+    name: string;
   }>(
-    `SELECT evt.id, evt.user_id, evt.expires_at, evt.used_at, u.email
-     FROM email_verification_tokens evt
-     INNER JOIN users u ON u.id = evt.user_id
-     WHERE evt.token_hash = $1`,
-    [tokenHash]
+    normalizedEmail
+      ? `SELECT evt.id, evt.user_id, evt.expires_at, evt.used_at, evt.attempts, u.email, u.name
+         FROM email_verification_tokens evt
+         INNER JOIN users u ON u.id = evt.user_id
+         WHERE evt.token_hash = $1 AND u.email = $2`
+      : `SELECT evt.id, evt.user_id, evt.expires_at, evt.used_at, evt.attempts, u.email, u.name
+         FROM email_verification_tokens evt
+         INNER JOIN users u ON u.id = evt.user_id
+         WHERE evt.token_hash = $1`,
+    normalizedEmail ? [tokenHash, normalizedEmail] : [tokenHash]
   );
 
   if (res.rows.length === 0) {
-    throw new DomainError(400, 'INVALID_VERIFICATION_TOKEN', 'Verification token is invalid.');
+    if (normalizedEmail) {
+      const activeOtp = await db.query<{ id: string; attempts: number }>(
+        `SELECT evt.id, evt.attempts
+         FROM email_verification_tokens evt
+         INNER JOIN users u ON u.id = evt.user_id
+         WHERE u.email = $1 AND evt.used_at IS NULL
+         ORDER BY evt.created_at DESC
+         LIMIT 1`,
+        [normalizedEmail]
+      );
+      if (activeOtp.rows.length > 0) {
+        const nextAttempts = Number(activeOtp.rows[0].attempts) + 1;
+        await db.query(
+          `UPDATE email_verification_tokens
+           SET attempts = $1::int,
+               used_at = CASE WHEN $1::int >= $2::int THEN NOW() ELSE used_at END
+           WHERE id = $3`,
+          [nextAttempts, MAX_OTP_ATTEMPTS, activeOtp.rows[0].id]
+        );
+        if (nextAttempts >= MAX_OTP_ATTEMPTS) {
+          throw new DomainError(
+            429,
+            'OTP_MAX_ATTEMPTS',
+            'Maximum verification attempts exceeded. Please request a new OTP.'
+          );
+        }
+      }
+    }
+    throw new DomainError(400, 'INVALID_VERIFICATION_TOKEN', 'Verification OTP or token is invalid.');
   }
+
   const row = res.rows[0];
   if (row.used_at) {
-    throw new DomainError(400, 'TOKEN_ALREADY_USED', 'Verification token has already been used.');
+    throw new DomainError(400, 'TOKEN_ALREADY_USED', 'Verification code has already been used.');
+  }
+  if (Number(row.attempts) >= MAX_OTP_ATTEMPTS) {
+    throw new DomainError(
+      429,
+      'OTP_MAX_ATTEMPTS',
+      'Maximum verification attempts exceeded. Please request a new OTP.'
+    );
   }
   if (new Date(row.expires_at).getTime() <= Date.now()) {
-    throw new DomainError(400, 'TOKEN_EXPIRED', 'Verification token has expired.');
+    throw new DomainError(400, 'TOKEN_EXPIRED', 'Verification OTP has expired. Request a new one.');
   }
 
   await db.transaction(async (tx) => {
@@ -174,6 +252,14 @@ export async function verifyEmailToken(rawToken: string, ipAddress?: string): Pr
     );
   });
 
+  const welcome = SystemTemplates.welcomeEmail({ name: row.name });
+  await deliverSystemEmail({
+    to: row.email,
+    subject: welcome.subject,
+    html: welcome.html,
+    text: welcome.text,
+  }).catch(() => undefined);
+
   await recordSecurityEvent({
     userId: row.user_id,
     eventType: 'auth.email_verified',
@@ -181,6 +267,94 @@ export async function verifyEmailToken(rawToken: string, ipAddress?: string): Pr
   });
 
   return { email: row.email };
+}
+
+export async function resendVerificationOtp(email: string, ipAddress?: string) {
+  const db = await getDb();
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const rl = checkRateLimit(`otp_resend:${normalizedEmail}:${ipAddress || 'unknown'}`, 5, 15 * 60_000);
+  if (!rl.allowed) {
+    throw new DomainError(429, 'OTP_RATE_LIMITED', 'Too many OTP resend requests. Please wait before trying again.');
+  }
+
+  const userRes = await db.query<{ id: string; name: string; status: string; email_verified_at: string | null }>(
+    `SELECT id, name, status, email_verified_at FROM users WHERE email = $1`,
+    [normalizedEmail]
+  );
+  if (userRes.rows.length === 0) {
+    return { accepted: true };
+  }
+  const user = userRes.rows[0];
+  if (user.email_verified_at && user.status !== 'PENDING_VERIFICATION') {
+    throw new DomainError(400, 'ALREADY_VERIFIED', 'This account email is already verified.');
+  }
+
+  const latestRes = await db.query<{ created_at: string }>(
+    `SELECT created_at FROM email_verification_tokens
+     WHERE user_id = $1
+     ORDER BY created_at DESC LIMIT 1`,
+    [user.id]
+  );
+  if (latestRes.rows.length > 0) {
+    const elapsed = Date.now() - new Date(latestRes.rows[0].created_at).getTime();
+    if (elapsed < OTP_RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsed) / 1000);
+      throw new DomainError(
+        429,
+        'OTP_RESEND_COOLDOWN',
+        `Please wait ${waitSec}s before requesting a new verification OTP.`
+      );
+    }
+  }
+
+  const rawOtp = generateSixDigitOtp();
+  const tokenHash = sha256Hex(rawOtp);
+  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS).toISOString();
+  const otpTemplate = SystemTemplates.registrationOtp({ name: user.name, otp: rawOtp, expiresMinutes: 5 });
+
+  await db.transaction(async (tx) => {
+    await tx.query(
+      `UPDATE email_verification_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL`,
+      [user.id]
+    );
+    await tx.query(
+      `INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, $4)`,
+      [newId('evt'), user.id, tokenHash, expiresAt]
+    );
+    await tx.query(
+      `INSERT INTO sandbox_messages (id, from_address, to_addresses, subject, html_body, text_body, headers)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+      [
+        newId('sbox'),
+        'auth@saffatmail.local',
+        [normalizedEmail],
+        otpTemplate.subject,
+        otpTemplate.html,
+        otpTemplate.text,
+        JSON.stringify({ 'X-SaffatMail-System': 'email-verification-otp' }),
+      ]
+    );
+  });
+
+  await deliverSystemEmail({
+    to: normalizedEmail,
+    subject: otpTemplate.subject,
+    html: otpTemplate.html,
+    text: otpTemplate.text,
+  }).catch(() => undefined);
+
+  await recordSecurityEvent({
+    userId: user.id,
+    eventType: 'auth.otp_resent',
+    ipAddress,
+  });
+
+  return {
+    accepted: true,
+    previewVerificationToken: process.env.NODE_ENV === 'production' ? undefined : rawOtp,
+  };
 }
 
 export async function loginUser(params: {
@@ -469,6 +643,7 @@ export async function requestPasswordReset(email: string, ipAddress?: string) {
     [newId('prt'), user.id, tokenHash, expiresAt]
   );
 
+  const resetTpl = SystemTemplates.passwordReset({ name: user.name, resetToken: rawToken });
   await db.query(
     `INSERT INTO sandbox_messages (id, from_address, to_addresses, subject, html_body, text_body, headers)
      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
@@ -476,12 +651,19 @@ export async function requestPasswordReset(email: string, ipAddress?: string) {
       newId('sbox'),
       'auth@saffatmail.local',
       [normalized],
-      'Reset your SaffatMail password',
-      `<p>Hello ${user.name},</p><p>Use this password reset token within 1 hour: <code>${rawToken}</code></p>`,
-      `Use this password reset token within 1 hour: ${rawToken}`,
+      resetTpl.subject,
+      resetTpl.html,
+      resetTpl.text,
       JSON.stringify({ 'X-SaffatMail-System': 'password-reset' }),
     ]
   );
+
+  await deliverSystemEmail({
+    to: normalized,
+    subject: resetTpl.subject,
+    html: resetTpl.html,
+    text: resetTpl.text,
+  }).catch(() => undefined);
 
   await recordSecurityEvent({
     userId: user.id,

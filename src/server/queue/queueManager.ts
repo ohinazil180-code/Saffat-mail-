@@ -10,6 +10,8 @@ export interface EmailJobPayload {
   emailId: string;
   projectId: string;
   forceReplay?: boolean;
+  preferredGmailAccountId?: string;
+  senderNameOverride?: string;
 }
 
 const QUEUE_NAME = 'saffatmail-email-delivery';
@@ -144,6 +146,8 @@ export async function processEmailDeliveryJob(payload: EmailJobPayload): Promise
     html: email.html_body,
     text: email.text_body,
     requestId: email.request_id,
+    preferredGmailAccountId: payload.preferredGmailAccountId,
+    senderNameOverride: payload.senderNameOverride,
   });
 
   if (result.outcome === 'accepted') {

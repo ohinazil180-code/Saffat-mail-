@@ -49,6 +49,15 @@ async function createPostgresDriver(connectionString: string): Promise<DatabaseD
     console.error('[db] Unexpected PostgreSQL pool error:', err.message);
   });
 
+  const regCheck = await pool.query<{ users_tbl: string | null; gmail_tbl: string | null }>(
+    `SELECT to_regclass('public.users') AS users_tbl, to_regclass('public.gmail_smtp_accounts') AS gmail_tbl`
+  );
+  if (!regCheck.rows[0]?.users_tbl || !regCheck.rows[0]?.gmail_tbl) {
+    console.log('[db] Applying idempotent PostgreSQL schema migration...');
+    const migrationSql = readInitialMigrationSql();
+    await pool.query(migrationSql);
+  }
+
   return {
     mode: 'postgres',
     async query<T extends QueryResultRow = QueryResultRow>(text: string, params: unknown[] = []) {

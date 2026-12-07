@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import { env } from '../config/env.ts';
 import { getDb, newId } from '../db/client.ts';
 import { decryptSecret } from '../security/crypto.ts';
+import { deliverViaGmailPool } from '../services/gmailSmtpService.ts';
 
 export interface OutboundEmailPayload {
   emailId: string;
@@ -13,6 +14,8 @@ export interface OutboundEmailPayload {
   html?: string | null;
   text?: string | null;
   requestId: string;
+  preferredGmailAccountId?: string | null;
+  senderNameOverride?: string | null;
 }
 
 export interface ProviderSendResult {
@@ -25,7 +28,7 @@ export interface ProviderSendResult {
 interface ActiveProviderRecord {
   [key: string]: unknown;
   name: string;
-  provider_type: 'local_sink' | 'smtp_relay' | 'http_api';
+  provider_type: 'local_sink' | 'smtp_relay' | 'http_api' | 'gmail_pool';
   config_public: Record<string, unknown>;
   credentials_encrypted: string | null;
 }
@@ -55,8 +58,49 @@ async function resolveActiveProvider(): Promise<ActiveProviderRecord> {
   };
 }
 
+export async function deliverSystemEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<void> {
+  const provider = await resolveActiveProvider();
+  if (provider.provider_type === 'local_sink') {
+    return;
+  }
+  if (provider.provider_type !== 'gmail_pool' && !env.SYSTEM_FROM_EMAIL.trim()) {
+    return;
+  }
+  const res = await deliverViaActiveProvider({
+    emailId: newId('sys'),
+    projectId: 'system',
+    from: env.SYSTEM_FROM_EMAIL.trim() || 'SaffatMail <system@saffatmail.local>',
+    to: [params.to],
+    subject: params.subject,
+    html: params.html,
+    text: params.text,
+    requestId: newId('req'),
+  });
+  if (res.outcome !== 'accepted') {
+    console.warn(`[auth-mail] System email to ${params.to} returned ${res.outcome}: ${res.reason || 'unknown'}`);
+  }
+}
+
 export async function deliverViaActiveProvider(payload: OutboundEmailPayload): Promise<ProviderSendResult> {
   const provider = await resolveActiveProvider();
+
+  if (payload.preferredGmailAccountId || provider.provider_type === 'gmail_pool') {
+    return deliverViaGmailPool({
+      emailId: payload.emailId,
+      to: payload.to,
+      subject: payload.subject,
+      html: payload.html,
+      text: payload.text,
+      idempotencyKey: payload.idempotencyKey,
+      preferredGmailAccountId: payload.preferredGmailAccountId,
+      senderNameOverride: payload.senderNameOverride,
+    });
+  }
 
   let decryptedCreds: Record<string, string> = {};
   if (provider.credentials_encrypted) {

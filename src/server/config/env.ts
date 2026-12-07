@@ -25,13 +25,14 @@ const rawEnvSchema = z.object({
     .optional()
     .transform((v) => v !== 'false'),
   SMTP_MAX_MESSAGE_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
-  EMAIL_PROVIDER: z.enum(['local_sink', 'smtp_relay', 'http_api']).default('local_sink'),
+  EMAIL_PROVIDER: z.enum(['local_sink', 'smtp_relay', 'http_api', 'gmail_pool']).default('local_sink'),
   EMAIL_PROVIDER_API_KEY: z.string().optional().default(''),
   EMAIL_PROVIDER_API_URL: z.string().optional().default('https://api.resend.com/emails'),
   EMAIL_PROVIDER_SMTP_HOST: z.string().optional().default(''),
   EMAIL_PROVIDER_SMTP_PORT: z.coerce.number().int().default(587),
   EMAIL_PROVIDER_SMTP_USER: z.string().optional().default(''),
   EMAIL_PROVIDER_SMTP_PASS: z.string().optional().default(''),
+  SYSTEM_FROM_EMAIL: z.string().optional().default(''),
   EMBED_WORKER: z
     .string()
     .optional()
@@ -84,6 +85,7 @@ export const env = {
       parsed.APP_ORIGIN,
       parsed.API_ORIGIN,
       process.env.APP_URL || '',
+      process.env.RENDER_EXTERNAL_URL || '',
       ...parsed.CORS_ALLOWED_ORIGINS.split(','),
     ]
       .map((s) => s.trim())
